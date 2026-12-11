@@ -1,6 +1,7 @@
-﻿namespace  oop_kurs.Models;
+﻿namespace oop_kurs.Models;
+/// <summary>Перечисления по типам.</summary>   
 
-public enum CharactherClass { Warrior, Mage, Archer, Healer }
+public enum CharacterClass { Warrior, Mage, Archer, Healer }
 
 public enum MissionStatus { Available, Active, Completed }
 
