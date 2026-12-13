@@ -1,41 +1,73 @@
 ﻿@page "/"
+@rendermode InteractiveServer
+@inject FactionService Faction
 
 <PageTitle>Главная</PageTitle>
 
-<div class="px-1 py-2">
-    <h1>Информационная система управления игровой фракцией</h1>
-    <p class="lead">
-        Курсовой проект по дисциплине «Объектно-ориентированное программирование».
-    </p>
-    <p>
-        Система позволяет управлять игровой фракцией: вести список участников
-        (лидер, офицеры, бойцы), распределять ресурсы и выполнять миссии.
-    </p>
+<h1>@Faction.GetFaction().Name</h1>
+<p class="text-muted">@Faction.GetFaction().Description</p>
 
-    <div class="row g-3 mt-2">
-        <div class="col-md-4">
-            <div class="card text-center h-100">
-                <div class="card-body">
-                    <h5 class="card-title">Участники</h5>
-                    <p class="card-text">Лидер, офицеры и бойцы фракции.</p>
-                </div>
+<div class="row g-3 my-2">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title text-muted">Участники</h5>
+                <p class="display-6">@Faction.GetMembers().Count</p>
             </div>
         </div>
-        <div class="col-md-4">
-            <div class="card text-center h-100">
-                <div class="card-body">
-                    <h5 class="card-title">Миссии</h5>
-                    <p class="card-text">Задания с наградами и статусами.</p>
-                </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title text-muted">Суммарная сила</h5>
+                <p class="display-6">@Math.Round(Faction.TotalPower())</p>
             </div>
         </div>
-        <div class="col-md-4">
-            <div class="card text-center h-100">
-                <div class="card-body">
-                    <h5 class="card-title">Ресурсы</h5>
-                    <p class="card-text">Золото, дерево, камень и еда.</p>
-                </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title text-muted">Миссии</h5>
+                <p class="display-6">@Faction.GetMissions().Count</p>
             </div>
         </div>
     </div>
 </div>
+
+<h3 class="mt-4">Ресурсы</h3>
+<div class="row g-3">
+    @foreach (var type in Enum.GetValues<ResourceType>())
+    {
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">@type</h5>
+                    <p class="mb-0 fs-5">@Faction.GetResource(type)</p>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<h3 class="mt-4">Активные миссии</h3>
+@if (ActiveMissions.Count == 0)
+{
+    <p class="text-muted">Активных миссий нет.</p>
+}
+else
+{
+    <ul class="list-group">
+        @foreach (var mission in ActiveMissions)
+        {
+            <li class="list-group-item d-flex justify-content-between">
+                <span>@mission.Title</span>
+                <span class="badge text-bg-primary">активна</span>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private List<Mission> ActiveMissions =>
+        Faction.GetMissions().Where(m => m.Status == MissionStatus.Active).ToList();
+}
