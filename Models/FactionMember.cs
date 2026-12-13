@@ -1,11 +1,12 @@
 ﻿namespace oop_kurs.Models;
 
+/// <summary>Базовый класс участника фракции. Общая часть лидера, офицера и бойца.</summary>
 public abstract class FactionMember
 {
     public Guid Id { get; init; } = Guid.NewGuid();
     public string Name { get; private set; }
     public int Level { get; private set; }
-    public CharacterClass Class { get; private set; }
+    public CharacterClass Class { get; init; }
     public DateTime JoinDate { get; init; } = DateTime.Now;    
     public abstract string RoleName { get; }
     
