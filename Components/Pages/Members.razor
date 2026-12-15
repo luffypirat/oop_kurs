@@ -1,0 +1,137 @@
+@page "/members"
+@rendermode InteractiveServer
+@inject FactionService Faction
+
+<PageTitle>Участники</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="mb-0">Участники</h1>
+    <a class="btn btn-primary" href="members/new">+ Нанять участника</a>
+</div>
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger">@_error</div>
+}
+
+<div class="row g-2 mb-3">
+    <div class="col">
+        <input type="search" class="form-control" placeholder="Поиск по имени..." @bind="_searchQuery" />
+    </div>
+    <div class="col-auto">
+        <select class="form-select" @bind="_sortBy">
+            <option value="power">По силе</option>
+            <option value="level">По уровню</option>
+            <option value="name">По имени</option>
+        </select>
+    </div>
+</div>
+
+@if (Faction.GetMembers().Count == 0)
+{
+    <p class="text-muted">Участников пока нет.</p>
+}
+
+<div class="row g-3">
+    @foreach (var member in ViewMembers)
+    {
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <h5 class="card-title">@member.Name</h5>
+                        <span class="badge text-bg-secondary align-self-start">@member.RoleName</span>
+                    </div>
+                    <p class="mb-1">Класс: @member.Class</p>
+                    <p class="mb-1">Уровень: @member.Level</p>
+                    <p class="mb-1">Сила: @Math.Round(member.CalculatePower())</p>
+                    @if (member is ISpecialAction action)
+                    {
+                        <p class="mb-1 text-muted"><small>@action.Describe()</small></p>
+                    }
+                    <div class="mt-2 d-flex gap-1 flex-wrap">
+                        <button class="btn btn-sm btn-outline-success" @onclick="() => LevelUp(member)">
+                            Прокачать (−@LevelUpCost(member) зол.)
+                        </button>
+                        <a class="btn btn-sm btn-outline-primary" href="@($"members/{member.Id}")">Изменить</a>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => AskDelete(member)">Удалить</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<ConfirmDialog Show="_confirmShow" Message="_confirmMessage" OnConfirm="DeleteConfirmed" OnCancel="CancelDelete" />
+
+@code {
+    private string _searchQuery = "";
+    private string _sortBy = "power";
+    private bool _confirmShow;
+    private string _confirmMessage = "";
+    private Guid? _deletingId;
+    private string? _error;
+
+    private List<FactionMember> ViewMembers
+    {
+        get
+        {
+            IEnumerable<FactionMember> query = Faction.GetMembers();
+
+            if (!string.IsNullOrWhiteSpace(_searchQuery))
+                query = query.Where(m => m.Name.Contains(_searchQuery, StringComparison.OrdinalIgnoreCase));
+
+            query = _sortBy switch
+            {
+                "level" => query.OrderByDescending(m => m.Level),
+                "name" => query.OrderBy(m => m.Name),
+                _ => query.OrderByDescending(m => m.CalculatePower()),
+            };
+
+            return query.ToList();
+        }
+    }
+
+    private static int LevelUpCost(FactionMember member) => FactionDefaults.LevelUpBaseCost * member.Level;
+
+    private void LevelUp(FactionMember member)
+    {
+        try
+        {
+            Faction.LevelUpMember(member.Id);
+            _error = null;
+        }
+        catch (DomainException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private void AskDelete(FactionMember member)
+    {
+        _deletingId = member.Id;
+        _confirmMessage = $"Удалить участника «{member.Name}»?";
+        _confirmShow = true;
+    }
+
+    private void CancelDelete()
+    {
+        _confirmShow = false;
+        _deletingId = null;
+    }
+
+    private void DeleteConfirmed()
+    {
+        _confirmShow = false;
+        try
+        {
+            if (_deletingId is Guid id)
+                Faction.RemoveMember(id);
+            _error = null;
+        }
+        catch (DomainException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}

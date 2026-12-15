@@ -1,0 +1,186 @@
+@page "/members/new"
+@page "/members/{Id:guid}"
+@rendermode InteractiveServer
+@inject FactionService Faction
+@inject NavigationManager Navigation
+
+<PageTitle>@(IsEdit ? "Редактировать участника" : "Новый участник")</PageTitle>
+
+<h1>@(IsEdit ? "Редактировать участника" : "Новый участник")</h1>
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger">@_error</div>
+}
+
+<EditForm Model="_form" OnValidSubmit="Save">
+    <DataAnnotationsValidator />
+
+    <div class="mb-3">
+        <label class="form-label">Имя</label>
+        <InputText @bind-Value="_form.Name" class="form-control" />
+        <ValidationMessage For="() => _form.Name" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Уровень</label>
+        <InputNumber @bind-Value="_form.Level" class="form-control" />
+        <ValidationMessage For="() => _form.Level" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Класс</label>
+        <InputSelect @bind-Value="_form.Class" class="form-select">
+            <option value="@CharacterClass.Warrior">Воин</option>
+            <option value="@CharacterClass.Mage">Маг</option>
+            <option value="@CharacterClass.Archer">Лучник</option>
+            <option value="@CharacterClass.Healer">Лекарь</option>
+        </InputSelect>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Роль</label>
+        <select class="form-select" @bind="_form.Role">
+            <option value="Leader">Лидер</option>
+            <option value="Officer">Офицер</option>
+            <option value="Soldier">Боец</option>
+        </select>
+    </div>
+
+    @if (_form.Role == "Leader")
+    {
+        <div class="mb-3">
+            <label class="form-label">Бонус лидерства</label>
+            <InputNumber @bind-Value="_form.LeadershipBonus" class="form-control" />
+        </div>
+    }
+    else if (_form.Role == "Officer")
+    {
+        <div class="mb-3">
+            <label class="form-label">Отряд</label>
+            <InputText @bind-Value="_form.SquadName" class="form-control" />
+        </div>
+    }
+    else if (_form.Role == "Soldier")
+    {
+        <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" @bind="_form.IsVeteran" id="veteran" />
+            <label class="form-check-label" for="veteran">Ветеран</label>
+        </div>
+    }
+
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+    <a class="btn btn-secondary" href="members">Отмена</a>
+</EditForm>
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+
+    private bool IsEdit => Id.HasValue;
+    private MemberFormModel _form = new();
+    private string? _error;
+
+    protected override void OnInitialized()
+    {
+        if (IsEdit)
+        {
+            var existing = Faction.GetMembers().FirstOrDefault(m => m.Id == Id);
+            if (existing is null)
+            {
+                _error = "Участник не найден.";
+                return;
+            }
+            _form = MemberFormModel.FromMember(existing);
+        }
+    }
+
+    private void Save()
+    {
+        try
+        {
+            var member = BuildMember();
+            if (IsEdit)
+                Faction.UpdateMember(member);
+            else
+                Faction.AddMember(member);
+
+            Navigation.NavigateTo("members");
+        }
+        catch (DomainException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private FactionMember BuildMember()
+    {
+        FactionMember member = _form.Role switch
+        {
+            "Officer" => new Officer(_form.Name, _form.Level, _form.Class, _form.SquadName),
+            "Soldier" => new Soldier(_form.Name, _form.Level, _form.Class, _form.IsVeteran),
+            _ => new Leader(_form.Name, _form.Level, _form.Class, _form.LeadershipBonus),
+        };
+
+        if (!IsEdit)
+            return member;
+
+        // При редактировании сохраняем прежние идентификатор и дату вступления.
+        var existing = Faction.GetMembers().First(m => m.Id == Id!.Value);
+        return member switch
+        {
+            Leader l => new Leader(l.Name, l.Level, l.Class, l.LeadershipBonus) { Id = existing.Id, JoinDate = existing.JoinDate },
+            Officer o => new Officer(o.Name, o.Level, o.Class, o.SquadName) { Id = existing.Id, JoinDate = existing.JoinDate },
+            Soldier s => new Soldier(s.Name, s.Level, s.Class, s.IsVeteran) { Id = existing.Id, JoinDate = existing.JoinDate },
+            _ => member
+        };
+    }
+
+    /// <summary>Модель формы участника с валидацией.</summary>
+    public class MemberFormModel
+    {
+        [Required(ErrorMessage = "Введите имя.")]
+        [StringLength(50, MinimumLength = 2, ErrorMessage = "Имя от 2 до 50 символов.")]
+        public string Name { get; set; } = "";
+
+        [Range(1, 100, ErrorMessage = "Уровень от 1 до 100.")]
+        public int Level { get; set; } = 1;
+
+        public CharacterClass Class { get; set; } = CharacterClass.Warrior;
+
+        public string Role { get; set; } = "Soldier";
+
+        public int LeadershipBonus { get; set; }
+
+        public string SquadName { get; set; } = "";
+
+        public bool IsVeteran { get; set; }
+
+        public static MemberFormModel FromMember(FactionMember member)
+        {
+            var model = new MemberFormModel
+            {
+                Name = member.Name,
+                Level = member.Level,
+                Class = member.Class,
+            };
+
+            switch (member)
+            {
+                case Leader l:
+                    model.Role = "Leader";
+                    model.LeadershipBonus = l.LeadershipBonus;
+                    break;
+                case Officer o:
+                    model.Role = "Officer";
+                    model.SquadName = o.SquadName;
+                    break;
+                case Soldier s:
+                    model.Role = "Soldier";
+                    model.IsVeteran = s.IsVeteran;
+                    break;
+            }
+
+            return model;
+        }
+    }
+}

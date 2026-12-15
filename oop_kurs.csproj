@@ -11,4 +11,12 @@
       <Folder Include="Services\" />
     </ItemGroup>
 
+    <!-- Тестовый проект вложен в каталог основного: исключаем его файлы из компиляции основного -->
+    <ItemGroup>
+      <Compile Remove="oop_kurs.Tests\**" />
+      <Content Remove="oop_kurs.Tests\**" />
+      <EmbeddedResource Remove="oop_kurs.Tests\**" />
+      <None Remove="oop_kurs.Tests\**" />
+    </ItemGroup>
+
 </Project>

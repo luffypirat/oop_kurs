@@ -1,0 +1,124 @@
+@page "/missions/new"
+@page "/missions/{Id:guid}"
+@rendermode InteractiveServer
+@inject FactionService Faction
+@inject NavigationManager Navigation
+
+<PageTitle>@(IsEdit ? "Редактировать миссию" : "Новая миссия")</PageTitle>
+
+<h1>@(IsEdit ? "Редактировать миссию" : "Новая миссия")</h1>
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger">@_error</div>
+}
+
+<EditForm Model="_form" OnValidSubmit="Save">
+    <DataAnnotationsValidator />
+
+    <div class="mb-3">
+        <label class="form-label">Название</label>
+        <InputText @bind-Value="_form.Title" class="form-control" />
+        <ValidationMessage For="() => _form.Title" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Описание</label>
+        <InputTextArea @bind-Value="_form.Description" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Сложность</label>
+        <InputNumber @bind-Value="_form.Difficulty" class="form-control" />
+        <ValidationMessage For="() => _form.Difficulty" />
+    </div>
+
+    <div class="row">
+        <div class="col mb-3">
+            <label class="form-label">Тип награды</label>
+            <InputSelect @bind-Value="_form.RewardType" class="form-select">
+                @foreach (var t in Enum.GetValues<ResourceType>())
+                {
+                    <option value="@t">@t</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="col mb-3">
+            <label class="form-label">Количество награды</label>
+            <InputNumber @bind-Value="_form.RewardAmount" class="form-control" />
+            <ValidationMessage For="() => _form.RewardAmount" />
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+    <a class="btn btn-secondary" href="missions">Отмена</a>
+</EditForm>
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+
+    private bool IsEdit => Id.HasValue;
+    private MissionFormModel _form = new();
+    private string? _error;
+
+    protected override void OnInitialized()
+    {
+        if (IsEdit)
+        {
+            var existing = Faction.GetMissions().FirstOrDefault(m => m.Id == Id);
+            if (existing is null)
+            {
+                _error = "Миссия не найдена.";
+                return;
+            }
+            _form = MissionFormModel.FromMission(existing);
+        }
+    }
+
+    private void Save()
+    {
+        try
+        {
+            var reward = new Resource(_form.RewardType, _form.RewardAmount);
+            if (IsEdit)
+                Faction.EditMission(Id!.Value, _form.Title, _form.Description, _form.Difficulty, reward);
+            else
+                Faction.AddMission(new Mission(_form.Title, _form.Description, _form.Difficulty, reward));
+
+            Navigation.NavigateTo("missions");
+        }
+        catch (DomainException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    /// <summary>Модель формы миссии с валидацией.</summary>
+    public class MissionFormModel
+    {
+        [Required(ErrorMessage = "Введите название.")]
+        public string Title { get; set; } = "";
+
+        public string Description { get; set; } = "";
+
+        [Range(1, 10, ErrorMessage = "Сложность от 1 до 10.")]
+        public int Difficulty { get; set; } = 1;
+
+        public ResourceType RewardType { get; set; } = ResourceType.Gold;
+
+        [Range(0, int.MaxValue, ErrorMessage = "Награда не может быть отрицательной.")]
+        public int RewardAmount { get; set; }
+
+        public static MissionFormModel FromMission(Mission mission)
+        {
+            return new MissionFormModel
+            {
+                Title = mission.Title,
+                Description = mission.Description,
+                Difficulty = mission.Difficulty,
+                RewardType = mission.Reward.Type,
+                RewardAmount = mission.Reward.Amount,
+            };
+        }
+    }
+}

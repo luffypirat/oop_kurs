@@ -1,0 +1,56 @@
+@page "/resources"
+@rendermode InteractiveServer
+@inject FactionService Faction
+
+<PageTitle>Ресурсы</PageTitle>
+
+<h1>Ресурсы</h1>
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger">@_error</div>
+}
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Ресурс</th>
+            <th class="text-end">Количество</th>
+            <th class="text-end">Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var type in Enum.GetValues<ResourceType>())
+        {
+            <tr>
+                <td>@type</td>
+                <td class="text-end">@Faction.GetResource(type)</td>
+                <td class="text-end">
+                    <button class="btn btn-sm btn-outline-success me-1" @onclick="() => Add(type)">+10</button>
+                    <button class="btn btn-sm btn-outline-danger" @onclick="() => Spend(type)">−10</button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private string? _error;
+
+    private void Add(ResourceType type) => Try(() => Faction.ChangeResource(type, 10));
+
+    private void Spend(ResourceType type) => Try(() => Faction.ChangeResource(type, -10));
+
+    private void Try(Action action)
+    {
+        try
+        {
+            action();
+            _error = null;
+        }
+        catch (DomainException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}

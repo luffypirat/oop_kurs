@@ -1,0 +1,197 @@
+@page "/missions"
+@rendermode InteractiveServer
+@inject FactionService Faction
+
+<PageTitle>Миссии</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="mb-0">Миссии</h1>
+    <a class="btn btn-primary" href="missions/new">+ Добавить миссию</a>
+</div>
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger">@_error</div>
+}
+
+@if (_result is not null)
+{
+    <div class="alert @(_result.Victory ? "alert-success" : "alert-danger")">
+        <strong>@_result.Message</strong>
+    </div>
+}
+
+<div class="card mb-4">
+    <div class="card-header">Назначить участника на миссию</div>
+    <div class="card-body">
+        <div class="row g-2">
+            <div class="col">
+                <select class="form-select" @bind="_assignMemberId">
+                    @foreach (var member in Faction.GetMembers())
+                    {
+                        <option value="@member.Id">@member.Name (@member.RoleName)</option>
+                    }
+                </select>
+            </div>
+            <div class="col">
+                <select class="form-select" @bind="_assignMissionId">
+                    @foreach (var mission in Faction.GetMissions().Where(m => m.Status == MissionStatus.Available))
+                    {
+                        <option value="@mission.Id">@mission.Title</option>
+                    }
+                </select>
+            </div>
+            <div class="col-auto">
+                <button class="btn btn-primary" @onclick="Assign">Назначить</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Faction.GetMissions().Count == 0)
+{
+    <p class="text-muted">Миссий пока нет.</p>
+}
+
+<div class="row g-3">
+    @foreach (var mission in Faction.GetMissions())
+    {
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <h5 class="card-title">@mission.Title</h5>
+                        <span class="badge @BadgeFor(mission.Status)">@StatusText(mission.Status)</span>
+                    </div>
+                    <p class="mb-1 text-muted">@mission.Description</p>
+                    <p class="mb-1">Сложность: @mission.Difficulty</p>
+                    <p class="mb-1">Требуемая сила: @RequiredPower(mission)</p>
+                    <p class="mb-1">Награда: @mission.Reward.Type @mission.Reward.Amount</p>
+                    <p class="mb-1">Назначены: @GetAssignedNames(mission)</p>
+                    <div class="mt-2 d-flex gap-1 flex-wrap">
+                        @if (mission.Status == MissionStatus.Available)
+                        {
+                            <button class="btn btn-sm btn-outline-success" @onclick="() => Start(mission.Id)">Начать</button>
+                        }
+                        @if (mission.Status == MissionStatus.Active)
+                        {
+                            <button class="btn btn-sm btn-success" @onclick="() => Run(mission.Id)">Отправить отряд</button>
+                        }
+                        <a class="btn btn-sm btn-outline-primary" href="@($"missions/{mission.Id}")">Изменить</a>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => AskDelete(mission)">Удалить</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<ConfirmDialog Show="_confirmShow" Message="_confirmMessage" OnConfirm="DeleteConfirmed" OnCancel="CancelDelete" />
+
+@code {
+    private Guid _assignMemberId;
+    private Guid _assignMissionId;
+    private bool _confirmShow;
+    private string _confirmMessage = "";
+    private Guid? _deletingId;
+    private string? _error;
+    private MissionResult? _result;
+
+    protected override void OnInitialized()
+    {
+        _assignMemberId = Faction.GetMembers().FirstOrDefault()?.Id ?? Guid.Empty;
+        _assignMissionId = Faction.GetMissions().FirstOrDefault(m => m.Status == MissionStatus.Available)?.Id ?? Guid.Empty;
+    }
+
+    private static int RequiredPower(Mission mission) => mission.Difficulty * FactionDefaults.DifficultyPowerFactor;
+
+    private void Assign()
+    {
+        if (_assignMemberId == Guid.Empty || _assignMissionId == Guid.Empty)
+            return;
+        try
+        {
+            Faction.AssignMemberToMission(_assignMemberId, _assignMissionId);
+            _error = null;
+        }
+        catch (DomainException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private void Start(Guid id)
+    {
+        try { Faction.StartMission(id); _error = null; }
+        catch (DomainException ex) { _error = ex.Message; }
+    }
+
+    private void Run(Guid id)
+    {
+        try
+        {
+            _result = Faction.RunMission(id);
+            _error = null;
+        }
+        catch (DomainException ex)
+        {
+            _error = ex.Message;
+            _result = null;
+        }
+    }
+
+    private void AskDelete(Mission mission)
+    {
+        _deletingId = mission.Id;
+        _confirmMessage = $"Удалить миссию «{mission.Title}»?";
+        _confirmShow = true;
+    }
+
+    private void CancelDelete()
+    {
+        _confirmShow = false;
+        _deletingId = null;
+    }
+
+    private void DeleteConfirmed()
+    {
+        _confirmShow = false;
+        try
+        {
+            if (_deletingId is Guid id)
+                Faction.RemoveMission(id);
+            _error = null;
+        }
+        catch (DomainException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private static string BadgeFor(MissionStatus status) => status switch
+    {
+        MissionStatus.Available => "text-bg-secondary",
+        MissionStatus.Active => "text-bg-primary",
+        MissionStatus.Completed => "text-bg-success",
+        MissionStatus.Failed => "text-bg-danger",
+        _ => "text-bg-secondary"
+    };
+
+    private static string StatusText(MissionStatus status) => status switch
+    {
+        MissionStatus.Available => "доступна",
+        MissionStatus.Active => "активна",
+        MissionStatus.Completed => "выполнена",
+        MissionStatus.Failed => "провалена",
+        _ => status.ToString()
+    };
+
+    private string GetAssignedNames(Mission mission)
+    {
+        var names = Faction.GetMembers()
+            .Where(m => mission.AssignedMemberIds.Contains(m.Id))
+            .Select(m => m.Name)
+            .ToList();
+        return names.Count > 0 ? string.Join(", ", names) : "—";
+    }
+}

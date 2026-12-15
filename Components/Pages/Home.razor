@@ -27,12 +27,24 @@
     <div class="col-md-3">
         <div class="card text-center">
             <div class="card-body">
-                <h5 class="card-title text-muted">Миссии</h5>
-                <p class="display-6">@Faction.GetMissions().Count</p>
+                <h5 class="card-title text-muted">Выполнено миссий</h5>
+                <p class="display-6">@Faction.GetFaction().CompletedMissions</p>
             </div>
         </div>
     </div>
 </div>
+
+<h3 class="mt-4">Цель фракции</h3>
+@if (Faction.GetFaction().IsGoalAchieved())
+{
+    <div class="alert alert-success">⚑ Фракция достигла могущества!</div>
+}
+<div class="progress mb-2" style="height: 22px;">
+    <div class="progress-bar" style="width: @(AchievedProgress)%">@(AchievedProgress)%</div>
+</div>
+<p class="text-muted">
+    Цель: суммарная сила ≥ @FactionDefaults.GoalPower, выполнено миссий ≥ @FactionDefaults.GoalMissions.
+</p>
 
 <h3 class="mt-4">Ресурсы</h3>
 <div class="row g-3">
@@ -67,7 +79,24 @@ else
     </ul>
 }
 
+<h3 class="mt-4">Хроника</h3>
+@if (Faction.GetFaction().Log.Count == 0)
+{
+    <p class="text-muted">Событий пока нет.</p>
+}
+else
+{
+    <ul class="list-group">
+        @foreach (var entry in Faction.GetFaction().Log.OrderByDescending(e => e.Time).Take(20))
+        {
+            <li class="list-group-item">@entry.Time.ToString("HH:mm:ss") — @entry.Text</li>
+        }
+    </ul>
+}
+
 @code {
     private List<Mission> ActiveMissions =>
         Faction.GetMissions().Where(m => m.Status == MissionStatus.Active).ToList();
+
+    private int AchievedProgress => Faction.GetFaction().GoalProgress();
 }

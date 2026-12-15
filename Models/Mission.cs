@@ -2,7 +2,7 @@
 
 namespace oop_kurs.Models;
 
-/// <summary>Игровая миссия с жизненным циклом: доступна → активна → выполнена.</summary>
+/// <summary>Игровая миссия с жизненным циклом: доступна → активна → выполнена/провалена.</summary>
 public class Mission
 {
     /// <summary>Уникальный идентификатор миссии.</summary>
@@ -20,7 +20,7 @@ public class Mission
     /// <summary>Награда за выполнение: тип ресурса и количество.</summary>
     public Resource Reward { get; private set; }
 
-    /// <summary>Текущее состояние. Меняется только через методы Start/Complete.</summary>
+    /// <summary>Текущее состояние. Меняется только через методы Start/Complete/Fail.</summary>
     public MissionStatus Status { get; private set; } = MissionStatus.Available;
 
     /// <summary>Идентификаторы назначенных на миссию участников.</summary>
@@ -46,7 +46,7 @@ public class Mission
         Status = status;
     }
 
-    /// <summary>Обновляет описание, сложность и награду миссии (статус и назначения сохраняются).</summary>
+    /// <summary>Обновляет описание, сложность и награду (статус и назначения сохраняются).</summary>
     public void Edit(string title, string description, int difficulty, Resource reward)
     {
         if (string.IsNullOrWhiteSpace(title))
@@ -76,11 +76,19 @@ public class Mission
         Status = MissionStatus.Active;
     }
 
-    /// <summary>Завершает активную миссию.</summary>
+    /// <summary>Завершает активную миссию (успех).</summary>
     public void Complete()
     {
         if (Status != MissionStatus.Active)
             throw new DomainException("Завершить можно только начатую миссию.");
         Status = MissionStatus.Completed;
+    }
+
+    /// <summary>Проваливает активную миссию.</summary>
+    public void Fail()
+    {
+        if (Status != MissionStatus.Active)
+            throw new DomainException("Провалить можно только активную миссию.");
+        Status = MissionStatus.Failed;
     }
 }
