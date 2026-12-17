@@ -1,24 +1,24 @@
 ﻿namespace oop_kurs.Models;
 
-/// <summary>Базовый класс участника фракции. Общая часть лидера, офицера и бойца.</summary>
+/// Базовый класс участника фракции. Общая часть лидера, офицера и бойца.
 public abstract class FactionMember
 {
-    /// <summary>Уникальный идентификатор участника.</summary>
+    /// Уникальный идентификатор участника.
     public Guid Id { get; init; } = Guid.NewGuid();
 
-    /// <summary>Имя участника.</summary>
+    /// Имя участника.
     public string Name { get; private set; }
 
-    /// <summary>Уровень участника (1–100).</summary>
+    /// Уровень участника (1–100).
     public int Level { get; private set; }
 
-    /// <summary>Класс героя (Воин, Маг, Лучник или Лекарь).</summary>
+    /// Класс героя (Воин, Маг, Лучник или Лекарь).
     public CharacterClass Class { get; init; }
 
-    /// <summary>Дата вступления во фракцию.</summary>
+    /// Дата вступления во фракцию.
     public DateTime JoinDate { get; init; } = DateTime.Now;
 
-    /// <summary>Название роли — задаётся каждым наследником.</summary>
+    /// Название роли — задаётся каждым наследником
     public abstract string RoleName { get; }
 
     public FactionMember(string name, int level, CharacterClass @class)
@@ -34,10 +34,10 @@ public abstract class FactionMember
         Class = @class;
     }
 
-    /// <summary>
+    /// 
     /// Коэффициент силы по классу героя.
     /// Модификатор protected: виден наследникам, но скрыт от внешнего кода.
-    /// </summary>
+    /// 
     protected double ClassCoefficient => Class switch
     {
         CharacterClass.Warrior => 1.2,
@@ -47,10 +47,10 @@ public abstract class FactionMember
         _ => 1.0
     };
 
-    /// <summary>Сила героя: уровень, умноженный на коэффициент класса. Наследники уточняют формулу.</summary>
+    /// Сила героя: уровень, умноженный на коэффициент класса. Наследники уточняют формулу.
     public virtual double CalculatePower() => Level * ClassCoefficient;
 
-    /// <summary>Повышает уровень на 1. Максимальный уровень — 100.</summary>
+    /// Повышает уровень на 1. Максимальный уровень — 100
     public void LevelUp()
     {
         if (Level >= 100)

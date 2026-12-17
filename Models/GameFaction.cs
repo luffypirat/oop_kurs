@@ -3,33 +3,33 @@ using static oop_kurs.Models.FactionDefaults;
 
 namespace oop_kurs.Models;
 
-/// <summary>
+/// 
 /// Игровая фракция — корневой агрегат системы.
 /// Хранит участников, миссии, ресурсы и журнал событий, а также правила их взаимодействия.
-/// </summary>
+/// 
 public class GameFaction
 {
-    /// <summary>Название фракции.</summary>
+    ///Название фракции.
     public string Name { get; init; } = "";
 
-    /// <summary>Описание фракции.</summary>
+    /// Описание фракции.
     public string Description { get; init; } = "";
 
-    /// <summary>Участники фракции (лидеры, офицеры, бойцы).</summary>
+    /// Участники фракции (лидеры, офицеры, бойцы).
     public List<FactionMember> Members { get; init; } = new();
 
-    /// <summary>Миссии фракции.</summary>
+    /// Миссии фракции.
     public List<Mission> Missions { get; init; } = new();
 
-    /// <summary>Запасы ресурсов: тип ресурса → количество.</summary>
+    /// Запасы ресурсов: тип ресурса → количество.
     public ResourceMap Resources { get; init; } = new();
 
-    /// <summary>Журнал событий фракции (хроника).</summary>
+    /// Журнал событий фракции (хроника).
     public List<LogEvent> Log { get; init; } = new();
 
     // --- Участники ---
 
-    /// <summary>Нанимает участника за золото. Второй лидер запрещён.</summary>
+    /// Нанимает участника за золото. Второй лидер запрещён.
     public void AddMember(FactionMember member)
     {
         if (member is Leader && Members.Any(m => m is Leader))
@@ -40,7 +40,7 @@ public class GameFaction
         AddLog($"Найнят участник «{member.Name}» ({member.RoleName}) за {HireCost} золота.");
     }
 
-    /// <summary>Удаляет участника. Единственного лидера удалить нельзя.</summary>
+    /// Удаляет участника. Единственного лидера удалить нельзя.
     public void RemoveMember(Guid id)
     {
         var member = Members.FirstOrDefault(m => m.Id == id)
@@ -53,10 +53,10 @@ public class GameFaction
         AddLog($"Участник «{member.Name}» исключён из фракции.");
     }
 
-    /// <summary>
+    /// 
     /// Заменяет участника новыми данными (сохраняя его идентификатор).
     /// Фракция всегда должна оставаться хотя бы с одним лидером.
-    /// </summary>
+    /// 
     public void ReplaceMember(FactionMember updated)
     {
         var index = Members.FindIndex(m => m.Id == updated.Id);
@@ -70,10 +70,10 @@ public class GameFaction
         Members[index] = updated;
     }
 
-    /// <summary>Возвращает всех лидеров фракции (преобразование типов через OfType).</summary>
+    /// Возвращает всех лидеров фракции (преобразование типов через OfType).
     public List<Leader> GetLeaders() => Members.OfType<Leader>().ToList();
 
-    /// <summary>Повышает уровень участника за золото (цена растёт с уровнем).</summary>
+    /// Повышает уровень участника за золото (цена растёт с уровнем).
     public void LevelUpMember(Guid id)
     {
         var member = Members.FirstOrDefault(m => m.Id == id)
@@ -90,10 +90,10 @@ public class GameFaction
 
     // --- Миссии ---
 
-    /// <summary>Добавляет новую миссию.</summary>
+    /// Добавляет новую миссию.
     public void AddMission(Mission mission) => Missions.Add(mission);
 
-    /// <summary>Удаляет миссию по идентификатору.</summary>
+    /// Удаляет миссию по идентификатору.
     public void RemoveMission(Guid id)
     {
         var mission = Missions.FirstOrDefault(m => m.Id == id)
@@ -101,7 +101,7 @@ public class GameFaction
         Missions.Remove(mission);
     }
 
-    /// <summary>Переводит миссию в состояние «активна».</summary>
+    /// Переводит миссию в состояние «активна».
     public void StartMission(Guid missionId)
     {
         var mission = Missions.FirstOrDefault(m => m.Id == missionId)
@@ -109,7 +109,7 @@ public class GameFaction
         mission.Start();
     }
 
-    /// <summary>Обновляет текстовые данные миссии (заголовок, описание, сложность, награду).</summary>
+    /// Обновляет текстовые данные миссии (заголовок, описание, сложность, награду).
     public void EditMission(Guid id, string title, string description, int difficulty, Resource reward)
     {
         var mission = Missions.FirstOrDefault(m => m.Id == id)
@@ -118,7 +118,7 @@ public class GameFaction
         mission.Edit(title, description, difficulty, reward);
     }
 
-    /// <summary>Назначает участника на миссию.</summary>
+    /// Назначает участника на миссию.
     public void AssignMemberToMission(Guid memberId, Guid missionId)
     {
         var mission = Missions.FirstOrDefault(m => m.Id == missionId)
@@ -130,10 +130,10 @@ public class GameFaction
         mission.Assign(memberId);
     }
 
-    /// <summary>
+    /// 
     /// Отправляет отряд на активную миссию и вычисляет исход (победа/поражение)
     /// по силе отряда против требуемой силы. Возвращает итог для отображения.
-    /// </summary>
+    /// 
     public MissionResult RunMission(Guid missionId)
     {
         var mission = Missions.FirstOrDefault(m => m.Id == missionId)
@@ -171,14 +171,14 @@ public class GameFaction
 
     // --- Ресурсы ---
 
-    /// <summary>Возвращает количество ресурса указанного типа (0, если ресурса нет).</summary>
+    /// Возвращает количество ресурса указанного типа (0, если ресурса нет).
     public int GetResource(ResourceType type)
         => Resources.TryGetValue(type, out var amount) ? amount : 0;
 
-    /// <summary>
+    /// 
     /// Изменяет количество ресурса на величину delta (может быть отрицательной).
     /// Не позволяет запасам уйти в минус.
-    /// </summary>
+    /// 
     public void ChangeResource(ResourceType type, int delta)
     {
         var current = GetResource(type);
@@ -190,13 +190,13 @@ public class GameFaction
 
     // --- Сводные показатели и цель ---
 
-    /// <summary>Суммарная сила всех участников фракции.</summary>
+    /// Суммарная сила всех участников фракции.
     public double TotalPower() => Members.Sum(m => m.CalculatePower());
 
-    /// <summary>Количество выполненных миссий.</summary>
+    /// Количество выполненных миссий.
     public int CompletedMissions => Missions.Count(m => m.Status == MissionStatus.Completed);
 
-    /// <summary>Прогресс фракции к цели в процентах (0–100).</summary>
+    /// Прогресс фракции к цели в процентах (0–100).
     public int GoalProgress()
     {
         var powerRatio = Math.Min(1.0, TotalPower() / GoalPower);
@@ -204,9 +204,9 @@ public class GameFaction
         return (int)Math.Round((powerRatio + missionRatio) / 2 * 100);
     }
 
-    /// <summary>Достигнута ли цель фракции.</summary>
+    /// Достигнута ли цель фракции.
     public bool IsGoalAchieved() => TotalPower() >= GoalPower && CompletedMissions >= GoalMissions;
 
-    /// <summary>Добавляет запись в журнал событий.</summary>
+    /// Добавляет запись в журнал событий.
     private void AddLog(string text) => Log.Add(new LogEvent(DateTime.Now, text));
 }

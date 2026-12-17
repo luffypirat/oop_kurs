@@ -1,9 +1,9 @@
 namespace oop_kurs.Models;
 
-/// <summary>Боец фракции: рядовой участник; ветеран получает бонус к силе.</summary>
+/// Боец фракции: рядовой участник; ветеран получает бонус к силе.
 public class Soldier : FactionMember, ISpecialAction
 {
-    /// <summary>Является ли боец ветераном.</summary>
+    /// Является ли боец ветераном.
     public bool IsVeteran { get; init; }
 
     public override string RoleName => "Боец";
@@ -14,13 +14,13 @@ public class Soldier : FactionMember, ISpecialAction
         IsVeteran = isVeteran;
     }
 
-    /// <summary>Сила бойца: базовая сила + 20%, если боец — ветеран.</summary>
+    /// Сила бойца: базовая сила + 20%, если боец — ветеран.
     public override double CalculatePower()
     {
         var power = base.CalculatePower();
         return IsVeteran ? power * 1.2 : power;
     }
 
-    /// <summary>Описание особой способности бойца.</summary>
+    /// Описание особой способности бойца.
     public string Describe() => IsVeteran ? "Ветеран: +20% к силе." : "Рядовой боец.";
 }

@@ -4,11 +4,11 @@ using oop_kurs.Models;
 
 namespace oop_kurs.Services;
 
-/// <summary>
+
 /// Позволяет сериализовать/десериализовать наследников абстрактного FactionMember.
 /// System.Text.Json по умолчанию не знает, какой конкретный тип (Leader/Officer/Soldier) создать,
 /// поэтому мы храним поле-дискриминатор "$type" и по нему восстанавливаем тип.
-/// </summary>
+
 public class FactionMemberJsonConverter : JsonConverter<FactionMember>
 {
     public override FactionMember? Read(

@@ -3,10 +3,10 @@ using static oop_kurs.Models.FactionDefaults;
 
 namespace oop_kurs.Services;
 
-/// <summary>
+
 /// Бизнес-фасад: публичный API для интерфейса.
 /// Управляет фракцией (CRUD участников и миссий, найм, прокачка, походы, ресурсы) и сохраняет изменения.
-/// </summary>
+
 public class FactionService
 {
     private readonly IRepository<GameFaction> _repository;

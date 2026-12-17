@@ -3,10 +3,10 @@ using System.Text.Json.Serialization;
 
 namespace oop_kurs.Services;
 
-/// <summary>
+
 /// Реализация хранилища: сериализует сущность в JSON-файл и читает её обратно.
 /// Наследует обобщённый интерфейс IRepository&lt;T&gt;.
-/// </summary>
+
 public class JsonRepository<T> : IRepository<T> where T : class
 {
     private readonly string _filePath;

@@ -2,28 +2,28 @@
 
 namespace oop_kurs.Models;
 
-/// <summary>Игровая миссия с жизненным циклом: доступна → активна → выполнена/провалена.</summary>
+/// Игровая миссия с жизненным циклом: доступна → активна → выполнена/провалена
 public class Mission
 {
-    /// <summary>Уникальный идентификатор миссии.</summary>
+    /// Уникальный идентификатор миссии.
     public Guid Id { get; init; } = Guid.NewGuid();
 
-    /// <summary>Название миссии.</summary>
+    /// Название миссии.
     public string Title { get; private set; }
 
-    /// <summary>Описание миссии.</summary>
+    /// Описание миссии.
     public string Description { get; private set; }
 
-    /// <summary>Сложность миссии (1–10).</summary>
+    /// Сложность миссии (1–10).
     public int Difficulty { get; private set; }
 
-    /// <summary>Награда за выполнение: тип ресурса и количество.</summary>
+    /// Награда за выполнение: тип ресурса и количество.
     public Resource Reward { get; private set; }
 
-    /// <summary>Текущее состояние. Меняется только через методы Start/Complete/Fail.</summary>
+    /// Текущее состояние. Меняется только через методы Start/Complete/Fail.
     public MissionStatus Status { get; private set; } = MissionStatus.Available;
 
-    /// <summary>Идентификаторы назначенных на миссию участников.</summary>
+    /// Идентификаторы назначенных на миссию участников.
     public List<Guid> AssignedMemberIds { get; } = new();
 
     [JsonConstructor]
@@ -46,7 +46,7 @@ public class Mission
         Status = status;
     }
 
-    /// <summary>Обновляет описание, сложность и награду (статус и назначения сохраняются).</summary>
+    /// Обновляет описание, сложность и награду (статус и назначения сохраняются).
     public void Edit(string title, string description, int difficulty, Resource reward)
     {
         if (string.IsNullOrWhiteSpace(title))
@@ -60,7 +60,7 @@ public class Mission
         Reward = reward;
     }
 
-    /// <summary>Назначает участника. Повторное назначение запрещено.</summary>
+    /// Назначает участника. Повторное назначение запрещено.
     public void Assign(Guid memberId)
     {
         if (AssignedMemberIds.Contains(memberId))
@@ -68,7 +68,7 @@ public class Mission
         AssignedMemberIds.Add(memberId);
     }
 
-    /// <summary>Переводит миссию из состояния «доступна» в «активна».</summary>
+    /// Переводит миссию из состояния «доступна» в «активна».
     public void Start()
     {
         if (Status != MissionStatus.Available)
@@ -76,7 +76,7 @@ public class Mission
         Status = MissionStatus.Active;
     }
 
-    /// <summary>Завершает активную миссию (успех).</summary>
+    /// Завершает активную миссию (успех).
     public void Complete()
     {
         if (Status != MissionStatus.Active)
@@ -84,7 +84,7 @@ public class Mission
         Status = MissionStatus.Completed;
     }
 
-    /// <summary>Проваливает активную миссию.</summary>
+    /// Проваливает активную миссию.
     public void Fail()
     {
         if (Status != MissionStatus.Active)

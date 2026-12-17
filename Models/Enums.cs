@@ -1,10 +1,10 @@
 ﻿namespace oop_kurs.Models;
 
-/// <summary>Класс героя: влияет на расчёт его силы.</summary>
+/// Класс героя: влияет на расчёт его силы.
 public enum CharacterClass { Warrior, Mage, Archer, Healer }
 
-/// <summary>Состояние миссии в её жизненном цикле.</summary>
+/// Состояние миссии в её жизненном цикле.
 public enum MissionStatus { Available, Active, Completed, Failed }
 
-/// <summary>Тип ресурса, хранимого фракцией.</summary>
+/// Тип ресурса, хранимого фракцией.
 public enum ResourceType { Gold, Wood, Stone, Food }

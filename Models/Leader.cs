@@ -1,9 +1,9 @@
 ﻿namespace oop_kurs.Models;
 
-/// <summary>Лидер фракции: усиленная сила за счёт бонуса лидерства.</summary>
+/// Лидер фракции: усиленная сила за счёт бонуса лидерства.
 public class Leader : FactionMember, ISpecialAction
 {
-    /// <summary>Бонус лидерства, добавляемый к силе.</summary>
+    /// Бонус лидерства, добавляемый к силе.
     public int LeadershipBonus { get; init; }
 
     public override string RoleName => "Лидер";
@@ -14,9 +14,9 @@ public class Leader : FactionMember, ISpecialAction
         LeadershipBonus = leadershipBonus;
     }
 
-    /// <summary>Сила лидера: базовая сила + бонус лидерства.</summary>
+    /// >Сила лидера: базовая сила + бонус лидерства.
     public override double CalculatePower() => base.CalculatePower() + LeadershipBonus;
 
-    /// <summary>Описание особой способности лидера.</summary>
+    /// >Описание особой способности лидера
     public string Describe() => $"Бонус лидерства +{LeadershipBonus}: усиливает силу всей фракции.";
 }
